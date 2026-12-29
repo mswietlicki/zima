@@ -18,13 +18,13 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
 // --- What is remembered ----------------------------------------------------------------------------------------------
 const KEY = 'zima.1', fresh = () => ({ scene: 'camp', items: [], did: [], hat: 0, lights: 0, played: 0 })
-const memory = { ...fresh(), found: [], winters: 1, lang: null, sound: true }
+const memory = { ...fresh(), found: [], winters: 1, lang: null, sound: true, wait: false }
 try {
   const old = JSON.parse(localStorage.getItem(KEY) ?? '{}')
   const list = (v, ok) => Array.isArray(v) ? v.filter((it) => typeof it === 'string' && ok(it)) : []
   Object.assign(memory, {
     scene: story.scenes[old.scene] ? old.scene : 'camp', items: list(old.items, (it) => words.items[it]), did: list(old.did, () => true), found: list(old.found, (it) => SECRETS.includes(it)),
-    hat: Number(old.hat) || 0, lights: Number(old.lights) || 0, played: Number(old.played) || 0, winters: Math.max(1, Number(old.winters) || 1), lang: ['pl', 'en'].includes(old.lang) ? old.lang : null, sound: old.sound !== false,
+    hat: Number(old.hat) || 0, lights: Number(old.lights) || 0, played: Number(old.played) || 0, winters: Math.max(1, Number(old.winters) || 1), lang: ['pl', 'en'].includes(old.lang) ? old.lang : null, sound: old.sound !== false, wait: old.wait === true,
   })
 } catch { /* a fresh start */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(memory)) } catch { /* only for this visit */ } }
@@ -48,7 +48,7 @@ function done(...steps) {
 }
 /** The tasks that are known by now, the open ones first. */
 const tasks = () => story.tasks.filter((t) => did(t.done) || t.when(did)).map((t) => ({ id: t.id, done: did(t.done) })).sort((a, b) => a.done - b.done)
-function discover(name) { if (memory.found.includes(name) || !SECRETS.includes(name)) return; memory.found.push(name); foundUntil = now + 4500; sound.play('found'); save() }
+function discover(name) { if (memory.found.includes(name) || !SECRETS.includes(name)) return; memory.found.push(name); foundUntil = now + 6000; sound.play('found'); save() }
 
 // --- The stage -------------------------------------------------------------------------------------------------------
 let W = 0, H = 0, top = 0, now = 0, cell = 4, ratio = 1
@@ -82,7 +82,7 @@ const visible = (prop) => !prop.when || prop.when()
 // --- The hero --------------------------------------------------------------------------------------------------------
 const hero = { x: null, y: null, left: false, pose: 'stand', going: null, hidden: false, snowy: 0, spin: false, slide: null, step: 0, lift: 0 }
 class Stop extends Error {}
-let act = 0, busy = false, locked = false
+let act = 0, busy = false, locked = false, passing = false
 const waits = new Set()
 /** Something for the current action to wait for; it ends with Stop when another action begins. */
 function wait(over) { const mine = act; return new Promise((resolve, reject) => waits.add({ mine, over, resolve, reject })) }
@@ -92,11 +92,12 @@ function settle() {
     if (it.mine !== act) { waits.delete(it); it.reject(new Stop()) } else if (it.over()) { waits.delete(it); it.resolve() }
   }
 }
-async function perform(action) {
+/** `remark`: what is said on the way is only a passing remark, which never waits for a click. */
+async function perform(action, remark = false) {
   const mine = ++act
   settle()
   Object.assign(hero, { pose: 'stand', going: null, slide: null, hidden: false, spin: false })
-  speech = null; busy = true; locked = false
+  speech = null; busy = true; locked = false; passing = remark
   try { await action() } catch (error) { if (!(error instanceof Stop)) { console.error(error); window.game.errors.push(String(error)) } }
   if (mine === act) { busy = false; locked = false; hero.pose = 'stand'; hero.going = null; hero.spin = false; rest = now + between(16000, 30000) }
 }
@@ -113,16 +114,20 @@ async function goTo(prop) {
 }
 async function pose(name, ms) { hero.pose = name; await pause(ms); hero.pose = 'stand' }
 const GOLD = [250, 214, 120]
-/** Says something over a head: the hero's, or somebody else's. A click ends the line. */
+/** Says something over a head: the hero's, or somebody else's; `who.caption` puts it on the dark screen instead. */
 async function say(text, who) {
-  speech = { text, who, color: who?.color ?? GOLD, until: now + 1200 + text.length * 60 }
+  speech = { text, who, color: who?.color ?? GOLD, since: now, until: now + 1800 + text.length * 85, important: !passing, over: false }
   spoken.textContent = text
-  sound.voice(who?.pitch ?? 1, text.length)
+  if (!who?.caption) sound.voice(who?.pitch ?? 1, text.length)
   const mine = speech
-  await wait(() => now >= mine.until)
+  await wait(() => mine.over || (now >= mine.until && !(mine.important && memory.wait)))
   if (speech === mine) speech = null
 }
 const talk = (entry, who) => say(line(entry), who)
+/** Whether the words on the screen stay until a click: the player's setting, for all but passing remarks. */
+const waiting = () => Boolean(memory.wait && speech?.important && !speech.over)
+/** Ends the line. One that waits ignores the second half of a double click, so that no line is lost unread. */
+function hurry() { if (speech && !(waiting() && now - speech.since < 300)) speech.over = true }
 /** A conversation that a click only hurries on: lines in order, and who says each. */
 async function scene_(entry, ...who) {
   locked = true
@@ -188,7 +193,7 @@ function under(x, y) {
 function click(x, y) {
   sound.wake()
   if (title || ending) return
-  if (locked) { if (speech) speech.until = 0; return }
+  if (locked || waiting()) return hurry()
   const slot = slots().find((it) => x >= it.x - 1 && x < it.x + 20 && y >= it.y - 1 && y < it.y + 20)
   if (slot) { held = held === slot.item ? null : slot.item; sound.play('tick'); return }
   const target = under(x, y), again = hot_ === target.name && now - clicked < 600
@@ -197,7 +202,7 @@ function click(x, y) {
   if (held && target.name !== 'ground' && target.name !== 'left' && target.name !== 'right') {
     const item = held, use = target.prop?.uses?.[item] ?? story.uses[`${item} ${target.name}`]
     held = null
-    return perform(use ? () => use(target.prop ?? target) : () => talk(words.no))
+    return perform(use ? () => use(target.prop ?? target) : () => talk(words.no), !use)
   }
   held = null
   if (target.name === 'left' || target.name === 'right') {
@@ -211,10 +216,10 @@ function click(x, y) {
   }
   if (target.name === 'ground') return perform(() => walk(x, y))
   if (target.name === 'nothing') return
-  if (target.name === 'gift') return perform(() => openGift(target.prop))
-  if (target.name === 'hero') return perform(story.hero)
+  if (target.name === 'gift') return perform(() => openGift(target.prop), true)
+  if (target.name === 'hero') return perform(story.hero, true)
   if (target.prop) return perform(() => target.prop.click(target.prop, x, y))
-  perform(() => story.landscape(target, () => landscape.poke(target.key && story.near.has(target.key) ? target.key : x, y)))
+  perform(() => story.landscape(target, () => landscape.poke(target.key && story.near.has(target.key) ? target.key : x, y)), true)
 }
 let hot_ = '', clicked = -1e9
 async function openGift(at) {
@@ -250,7 +255,7 @@ function letters(text, x, y, color, wide = Math.min(38, Math.floor((W - 12) / 6)
     const lines = ['']
     for (const word of text.split(' ')) { const last = lines.length - 1; if (lines[last] && lines[last].length + word.length + 1 > wide) lines.push(word); else lines[last] += (lines[last] ? ' ' : '') + word }
     const shapes = lines.map((row) => landscape.text(row)), width = Math.max(...shapes.map((s) => s.width)) + 2
-    picture = document.createElement('canvas'); picture.width = width; picture.height = lines.length * 13 + 1
+    picture = document.createElement('canvas'); picture.width = width; picture.height = lines.length * 13 + 1; picture.tail = shapes.at(-1).width
     const p = picture.getContext('2d')
     for (const edge of [true, false]) {
       p.fillStyle = edge ? 'rgb(12,14,24)' : art.css(color)
@@ -264,7 +269,16 @@ function letters(text, x, y, color, wide = Math.min(38, Math.floor((W - 12) / 6)
   }
   const w = picture.width * big, h = picture.height * big
   ink.imageSmoothingEnabled = false
-  ink.drawImage(picture, clamp(Math.round(x - w / 2), 3, Math.max(3, W - w - 3)), clamp(Math.round(y - h), 2, H - h - 1), w, h)
+  const left = clamp(Math.round(x - w / 2), 3, Math.max(3, W - w - 3)), up = clamp(Math.round(y - h), 2, H - h - 1)
+  ink.drawImage(picture, left, up, w, h)
+  return [left + (w + picture.tail * big) / 2, up + h]
+}
+/** A small arrow at the end of words that wait for a click. */
+function more([right, bottom]) {
+  if (!waiting()) return
+  const x = Math.min(right + 1, W - 8), y = bottom - 7 + Math.floor(now / 400) % 2
+  g.fillStyle = 'rgb(12,14,24)'; g.fillRect(x - 1, y - 1, 7, 5)
+  g.fillStyle = art.css(GOLD); for (let i = 0; i < 3; i++) g.fillRect(x + i, y + i, 5 - i * 2, 1)
 }
 
 const base = () => landscape.palette.k
@@ -396,7 +410,7 @@ function step(dt, quiet) {
   move(dt); settle()
   if (!title && !ending) memory.played += dt * 1000
   if (!busy && !title && !ending && now > rest && now - touched > 45000) alone()
-  if (!locked && !note && notes.length) { note = notes.shift(); note.until = now + 3600; sound.play(note.kind) }
+  if (!locked && !note && notes.length) { note = notes.shift(); note.until = now + 5500; sound.play(note.kind) }
   if (note && now > note.until) note = null
   dim += clamp(dimTo - dim, -dt * 3.4, dt * 3.4)
   for (const gift of presents) gift.high = Math.max(0, gift.high - 14 * dt)
@@ -426,11 +440,11 @@ function step(dt, quiet) {
   if (show?.over) show.over(g, now)
   if (!title && !ending) {
     if (!locked) for (const side of ['left', 'right']) if (story.scenes[scene][side]) { const push = Math.floor(now / 400) % 2; art.draw(g, art.sprites.go, side === 'left' ? 2 - push : W - 8 + push, top + 14, { left: side === 'left' }) }
-    if (speech) { const at = speech.who?.at?.() ?? [hero.x, hero.y - hero.lift - (hero.pose === 'sit' ? 17 : 21)]; letters(speech.text, at[0], at[1], speech.color) }
+    if (speech && !speech.who?.caption) { const at = speech.who?.at?.() ?? [hero.x, hero.y - hero.lift - (hero.pose === 'sit' ? 17 : 21)]; more(letters(speech.text, at[0], at[1], speech.color)) }
     if (byKey && hot && !locked) frameBox(hot)
     if (!show?.bare) panel()
   }
-  if (dim > .01) { g.globalAlpha = Math.min(1, dim); g.fillStyle = '#05070f'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; if (show?.caption) letters(show.caption, W / 2, H / 2 + 6, GOLD) }
+  if (dim > .01) { g.globalAlpha = Math.min(1, dim); g.fillStyle = '#05070f'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; if (speech?.who?.caption) more(letters(speech.text, W / 2, H / 2 + 6, GOLD)) }
   if (title) logo()
   if (now - saved > 15000) { saved = now; save() }
 }
@@ -489,7 +503,8 @@ let stop = -1
 canvas.addEventListener('keydown', (event) => {
   if (title || ending || event.ctrlKey || event.altKey || event.metaKey) return
   touched = now
-  if (locked) { if (['Enter', ' ', 'Tab', 'ArrowRight', 'ArrowLeft'].includes(event.key)) { event.preventDefault(); if (event.key !== 'Tab' && speech) speech.until = 0 } return }
+  if (locked) { if (['Enter', ' ', 'Tab', 'ArrowRight', 'ArrowLeft'].includes(event.key)) { event.preventDefault(); if (event.key !== 'Tab') hurry() } return }
+  if (waiting() && ['Enter', ' ', 'Escape'].includes(event.key)) { event.preventDefault(); return hurry() }
   const go = { ArrowRight: 1, ArrowLeft: -1, Tab: event.shiftKey ? -1 : 1 }[event.key]
   if (go) {
     const list = stops(), next = stop + go
@@ -525,7 +540,7 @@ export const game = {
   restart() { this.clear(); story.reset(); ending = false; title = false; show = null; notes = []; note = null; landscape.season(false); hero.lift = 0; hero.hidden = false; hero.x = null; hero.y = null; enter('camp'); layout(); touched = now; canvas.focus(); perform(story.wake) },
   get L() { return L }, get W() { return W }, get H() { return H }, get top() { return top }, get now() { return now }, get scene() { return scene }, get title() { return title }, get ending() { return ending }, get busy() { return busy }, get locked() { return locked }, get shaken() { return shaken }, get speech() { return speech?.text }, get held() { return held }, get calm() { return calm.matches },
 }
-window.game = { ...Object.fromEntries(['memory', 'hero', 'spot', 'did', 'has', 'things', 'tasks'].map((k) => [k, game[k]])), errors: [], click, under, slots, get state() { return { scene, busy, locked, title, ending, speech: speech?.text, W, H, top, cell, ratio, now } }, step: (ms, quiet) => { for (let t = 0; t < ms; t += 50) { now += 50; step(.05, quiet || t + 50 < ms) } } }
+window.game = { ...Object.fromEntries(['memory', 'hero', 'spot', 'did', 'has', 'things', 'tasks'].map((k) => [k, game[k]])), errors: [], click, under, slots, get state() { return { scene, busy, locked, title, ending, speech: speech?.text, waiting: waiting(), W, H, top, cell, ratio, now } }, step: (ms, quiet) => { for (let t = 0; t < ms; t += 50) { now += 50; step(.05, quiet || t + 50 < ms) } } }
 
 story.start(game)
 language(L)

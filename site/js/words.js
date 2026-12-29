@@ -7,7 +7,7 @@ export const words = {
   how: ['Klikaj, żeby chodzić, rozmawiać i zbierać rzeczy. Żeby czegoś użyć, kliknij to na górze, a potem kliknij miejsce.', 'Click to walk, talk and pick things up. Click a thing at the top, then a place, to use it there.'],
   keys: ['Tab i Enter: wybór miejsca. N: notes. M: dźwięk.', 'Tab and Enter: choose a place. N: notebook. M: sound.'],
   notebook: ['Notes', 'Notebook'], todo: ['Zadania', 'Tasks'], hint: ['Podpowiedź', 'Hint'], close: ['Zamknij', 'Close'],
-  sound_on: ['Dźwięk: włączony', 'Sound: on'], sound_off: ['Dźwięk: wyłączony', 'Sound: off'], full: ['Pełny ekran', 'Full screen'], source: ['Kod źródłowy', 'Source code'],
+  sound_on: ['Dźwięk: włączony', 'Sound: on'], sound_off: ['Dźwięk: wyłączony', 'Sound: off'], wait_on: ['Tekst: czeka na kliknięcie', 'Text: waits for a click'], wait_off: ['Tekst: znika sam', 'Text: hides by itself'], full: ['Pełny ekran', 'Full screen'], source: ['Kod źródłowy', 'Source code'],
   found: ['Odkrycia', 'Discoveries'], use: ['Użyj', 'Use'], on: ['tutaj', 'here'], walk: ['Idź tutaj', 'Walk here'], fresh: ['Nowe zadanie', 'New task'], ready: ['Zrobione', 'Done'],
   end: ['Koniec', 'The end'], end_text: ['Wzeszła pierwsza gwiazdka. Barszcz tylko trochę wystygł.', 'The first star came out. Supper was only a little cold.'],
   end_time: ['Czas', 'Time'], end_winter: ['Zima numer', 'Winter number'], end_again: ['Następna zima', 'Next winter'], end_more: ['Niektóre rzeczy dzieją się tylko czasem. Warto zerkać w niebo i na wzgórza.', 'Some things only happen now and then. Keep an eye on the sky and the hills.'],

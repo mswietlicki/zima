@@ -13,6 +13,7 @@ function texts() {
   $('start').textContent = w(started() ? 'go_on' : 'start')
   for (const it of document.querySelectorAll('[data-language]')) it.setAttribute('aria-pressed', String(Number(it.dataset.language) === game.L))
   for (const it of document.querySelectorAll('[data-sound]')) it.textContent = w(memory.sound ? 'sound_on' : 'sound_off')
+  for (const it of document.querySelectorAll('[data-wait]')) it.textContent = w(memory.wait ? 'wait_on' : 'wait_off')
   $('open').setAttribute('aria-label', w('notebook'))
   $('restart').textContent = w(armed ? 'sure' : 'again')
   $('titlerestart').hidden = !started(); $('titlerestart').textContent = w(armed ? 'sure' : 'again')
@@ -40,6 +41,7 @@ $('restart').addEventListener('click', () => { if (!armed) { armed = true; retur
 $('next').addEventListener('click', () => { $('end').hidden = true; $('open').hidden = false; game.restart() })
 for (const it of document.querySelectorAll('[data-language]')) it.addEventListener('click', () => { memory.lang = it.dataset.language === '0' ? 'pl' : 'en'; game.language(Number(it.dataset.language)); game.save(); texts(); pages() })
 for (const it of document.querySelectorAll('[data-sound]')) it.addEventListener('click', sound)
+for (const it of document.querySelectorAll('[data-wait]')) it.addEventListener('click', () => { memory.wait = !memory.wait; game.save(); texts() })
 for (const it of document.querySelectorAll('[data-full]')) { it.hidden = !document.fullscreenEnabled; it.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }) }
 $('notebook').addEventListener('click', (event) => { if (event.target === $('notebook')) $('notebook').close() })
 $('notebook').addEventListener('close', () => $('stage').focus())

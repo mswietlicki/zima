@@ -436,13 +436,13 @@ async function finale() {
   // Everybody at one table, and fireworks.
   await k.fade(1); party = true; k.enter('camp', .4); k.stage({ bare: true, over: table }); k.hero.hidden = true
   await k.fade(0); k.sound.play('win')
-  const until = k.now + 15000; let next = 0
+  let next = 0
   const rockets = () => { if (k.now > next) { k.rocket(); next = k.now + k.between(380, 900) } }
-  const watch = (ms) => { const end = k.now + ms; return k.wait(() => { if (k.now < until + 6000) rockets(); return k.now >= end }) }
-  await watch(2500)
+  const watch = (over) => k.wait(() => { rockets(); return over() }), later = (ms) => { const end = k.now + ms; return () => k.now >= end }
+  await watch(later(2500))
   if (!k.calm) k.landscape.play('santa')
-  for (const text of S().party[k.L]) { const talk = k.say(text, { at: () => [k.W / 2, k.top - 58], color: [250, 214, 120], pitch: 1 }); await watch(1400 + text.length * 60); await talk }
-  await watch(2500)
+  for (const text of S().party[k.L]) { const talk = k.say(text, { at: () => [k.W / 2, k.top - 58], color: [250, 214, 120], pitch: 1 }).finally(() => { said = true }); let said = false; await watch(() => said); await talk }
+  await watch(later(2500))
 
   // Spring, on time.
   await k.fade(1); party = false; stars = 0; k.landscape.season(true); k.enter('camp', .4); k.stage({ bare: true }); k.hero.hidden = true
@@ -454,7 +454,7 @@ async function finale() {
   await k.fade(0); await k.talk(S().card, guest); await k.pause(900)
 
   // And then it is December.
-  await k.fade(1); k.stage({ bare: true, caption: S().fall[k.L][0] }); await k.pause(3600)
+  await k.fade(1); k.stage({ bare: true }); await k.pause(400); await k.say(S().fall[k.L][0], { caption: true })
   k.stage({ bare: true }); again = true; k.enter('camp', .64); k.hero.hidden = false; k.hero.lift = 0; k.hero.y = k.top + 22; k.hero.pose = 'angel'
   await k.fade(0); await k.pause(1700); k.hero.pose = 'stand'; k.hero.left = false; await k.pause(700)
   const it = k.things().find((t) => t.name === 'snowman')

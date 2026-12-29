@@ -20,8 +20,9 @@ h1, h2, p { margin: 0; text-wrap: balance; }
 a { color: var(--gold); }
 
 .page { position: absolute; z-index: 3; display: grid; gap: 14px; justify-items: center; text-align: center; padding: 18px; width: min(560px, calc(100vw - 24px)); max-height: 100dvh; overflow: auto; text-shadow: 0 1px 3px #000, 0 0 12px #000; }
-.title { background: rgb(5 7 15 / .62); bottom: max(3vh, env(safe-area-inset-bottom)); }
+.title { width: min(780px, calc(100vw - 24px)); background: rgb(5 7 15 / .62); bottom: max(3vh, env(safe-area-inset-bottom)); }
 .page .main { min-width: 200px; font-size: 1.15rem; text-shadow: none; }
+#winters:empty { display: none; }
 .page .row { justify-content: center; }
 #end { background: rgb(5 7 15 / .8); border: 2px solid #7c86a4; }
 #end h1 { color: var(--gold); font-size: 2rem; }

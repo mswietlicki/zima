@@ -13,6 +13,7 @@ the fire.
 - Seven places to walk between, thirteen tasks, and a story that isn't quite what the snowman says it is
 - 40 discoveries. Some things only pass by now and then
 - About fifteen minutes. The game remembers where you were, in your browser only: no accounts, no cookies, no tracking
+- For slow readers: a setting keeps important text on the screen until you click
 - Every picture is drawn by code, and every sound is made on the spot. There are no libraries and no build step
 
 ## Play it locally
