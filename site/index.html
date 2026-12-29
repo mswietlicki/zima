@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Zima, 16:59</title>
+<meta name="description" content="Mała pikselowa przygoda. Jest Wigilia, za minutę piąta, a pierwsza gwiazdka nie wzeszła. / A small pixel adventure about a Christmas Eve that can't begin.">
+<meta name="theme-color" content="#05070f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Zima, 16:59">
+<meta property="og:description" content="Mała pikselowa przygoda. Jest Wigilia, za minutę piąta, a pierwsza gwiazdka nie wzeszła.">
+<meta property="og:image" content="https://zima.swietlicki.net/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <canvas id="stage" tabindex="0" role="application" aria-label="Zima, 16:59" aria-describedby="spoken"></canvas>
+  <p id="spoken" class="unseen" aria-live="polite"></p>
+  <button id="open" class="open" type="button" hidden><canvas aria-hidden="true"></canvas></button>
+
+  <section id="title" class="page title">
+    <p class="lead" data-text="lead"></p>
+    <button id="start" class="main" type="button"></button>
+    <button id="titlerestart" type="button" hidden></button>
+    <p class="small" data-text="how"></p>
+    <p class="row"><button type="button" data-language="0" lang="pl">Polski</button><button type="button" data-language="1" lang="en">English</button><button type="button" data-sound></button></p>
+    <p id="winters" class="small"></p>
+  </section>
+
+  <section id="end" class="page" hidden>
+    <h1 data-text="end"></h1>
+    <p data-text="end_text"></p>
+    <p id="stats"></p>
+    <button id="next" class="main" type="button" data-text="end_again"></button>
+    <p class="small" data-text="end_more"></p>
+    <p class="small"><a href="https://github.com/mswietlicki/zima" data-text="source"></a></p>
+  </section>
+
+  <dialog id="notebook" aria-labelledby="tasksname">
+    <h2 id="tasksname" data-text="todo"></h2>
+    <ul id="tasks"></ul>
+    <p id="count"></p>
+    <p class="row"><button type="button" data-language="0" lang="pl">Polski</button><button type="button" data-language="1" lang="en">English</button><button type="button" data-sound></button><button type="button" data-full data-text="full"></button></p>
+    <p class="small keys" data-text="keys"></p>
+    <form method="dialog" class="row"><button class="main" data-text="close"></button><button id="restart" type="button"></button><a href="https://github.com/mswietlicki/zima" data-text="source"></a></form>
+  </dialog>
+</main>
+<canvas id="pointer" aria-hidden="true" hidden></canvas>
+<noscript>Ta gra potrzebuje JavaScriptu. This game needs JavaScript.</noscript>
+<script type="module" src="js/menu.js"></script>
+</body>
+</html>
